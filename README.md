@@ -26,21 +26,31 @@ from pgmpy.factors.discrete import TabularCPD
 from pgmpy.inference import VariableElimination
 
 model = DiscreteBayesianNetwork([
-    ('Cloudy', 'Sprinkler'),
-    ('Cloudy', 'Rain'),
-    ('Sprinkler', 'WetGrass'),
-    ('Rain', 'WetGrass')
+    ('Burglary', 'Alarm'), ('Earthquake', 'Alarm'),
+    ('Alarm', 'JohnCalls'), ('Alarm', 'MaryCalls')
 ])
 
-model.add_cpds(
-    TabularCPD('Cloudy', 2, [[0.5], [0.5]]),
-    TabularCPD('Sprinkler', 2, [[0.5, 0.1], [0.5, 0.9]], evidence=['Cloudy'], evidence_card=[2]),
-    TabularCPD('Rain', 2, [[0.8, 0.2], [0.2, 0.8]], evidence=['Cloudy'], evidence_card=[2]),
-    TabularCPD('WetGrass', 2, [[0.99, 0.2, 0.1, 0.01], [0.01, 0.8, 0.9, 0.99]], evidence=['Sprinkler', 'Rain'], evidence_card=[2, 2])
-)
+b = TabularCPD('Burglary', 2, [[0.999], [0.001]])
+e = TabularCPD('Earthquake', 2, [[0.998], [0.002]])
 
-infer = VariableElimination(model)
-print(infer.query(['Rain'], evidence={'WetGrass': 1}))
+a = TabularCPD('Alarm', 2, [
+    [0.999, 0.71, 0.06, 0.05],
+    [0.001, 0.29, 0.94, 0.95]
+], evidence=['Burglary', 'Earthquake'], evidence_card=[2, 2])
+
+j = TabularCPD('JohnCalls', 2, [[0.95, 0.10], [0.05, 0.90]],
+               evidence=['Alarm'], evidence_card=[2])
+
+m = TabularCPD('MaryCalls', 2, [[0.99, 0.30], [0.01, 0.70]],
+               evidence=['Alarm'], evidence_card=[2])
+
+model.add_cpds(b, e, a, j, m)
+print(model.check_model())
+
+result = VariableElimination(model).query(
+    ['Burglary'], evidence={'JohnCalls': 1, 'MaryCalls': 0}
+)
+print(result)
 ```
 
 ### Output:
