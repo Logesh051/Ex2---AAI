@@ -21,82 +21,26 @@ Step 7: Print the results.<br>
 ## Program:
 
 ```python
-from pgmpy.models import BayesianNetwork
+from pgmpy.models import DiscreteBayesianNetwork
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.inference import VariableElimination
 
-# Step 1: Define the Bayesian Network
-model = BayesianNetwork([
-    ('Burglary', 'Alarm'),
-    ('Earthquake', 'Alarm'),
-    ('Alarm', 'JohnCalls'),
-    ('Alarm', 'MaryCalls')
+model = DiscreteBayesianNetwork([
+    ('Cloudy', 'Sprinkler'),
+    ('Cloudy', 'Rain'),
+    ('Sprinkler', 'WetGrass'),
+    ('Rain', 'WetGrass')
 ])
 
-# Step 2: Define CPDs
-cpd_burglary = TabularCPD(
-    variable='Burglary', variable_card=2,
-    values=[[0.999], [0.001]]
-)
-
-cpd_earthquake = TabularCPD(
-    variable='Earthquake', variable_card=2,
-    values=[[0.998], [0.002]]
-)
-
-cpd_alarm = TabularCPD(
-    variable='Alarm', variable_card=2,
-    values=[
-        [0.999, 0.06, 0.71, 0.05],
-        [0.001, 0.94, 0.29, 0.95]
-    ],
-    evidence=['Burglary', 'Earthquake'],
-    evidence_card=[2, 2]
-)
-
-cpd_john = TabularCPD(
-    variable='JohnCalls', variable_card=2,
-    values=[
-        [0.95, 0.10],
-        [0.05, 0.90]
-    ],
-    evidence=['Alarm'],
-    evidence_card=[2]
-)
-
-cpd_mary = TabularCPD(
-    variable='MaryCalls', variable_card=2,
-    values=[
-        [0.99, 0.30],
-        [0.01, 0.70]
-    ],
-    evidence=['Alarm'],
-    evidence_card=[2]
-)
-
-# Step 3: Add CPDs
 model.add_cpds(
-    cpd_burglary,
-    cpd_earthquake,
-    cpd_alarm,
-    cpd_john,
-    cpd_mary
+    TabularCPD('Cloudy', 2, [[0.5], [0.5]]),
+    TabularCPD('Sprinkler', 2, [[0.5, 0.1], [0.5, 0.9]], evidence=['Cloudy'], evidence_card=[2]),
+    TabularCPD('Rain', 2, [[0.8, 0.2], [0.2, 0.8]], evidence=['Cloudy'], evidence_card=[2]),
+    TabularCPD('WetGrass', 2, [[0.99, 0.2, 0.1, 0.01], [0.01, 0.8, 0.9, 0.99]], evidence=['Sprinkler', 'Rain'], evidence_card=[2, 2])
 )
 
-# Check the model
-print("Model is valid:", model.check_model())
-
-# Step 4: Initialize inference engine
-inference = VariableElimination(model)
-
-# Step 5 & 6: Perform inference
-result = inference.query(
-    variables=['Burglary'],
-    evidence={'JohnCalls': 1, 'MaryCalls': 1}
-)
-
-# Step 7: Print result
-print(result)
+infer = VariableElimination(model)
+print(infer.query(['Rain'], evidence={'WetGrass': 1}))
 ```
 
 ### Output:
